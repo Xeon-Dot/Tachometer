@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "elysia": "^1.4.34",
-    "mongodb": "^6.22.0"
+    "mongodb": "^8.0.0"
   },
   "devDependencies": {
     "bun-types": "^1.5.0",

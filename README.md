@@ -24,6 +24,30 @@ MONGO_URL=mongodb://localhost:27017 bun run src/index.ts
 bun run dev
 ```
 
+## MongoDB 9.0 업그레이드
+
+`docker-compose.yml`은 `mongo:9.0`을 사용합니다. 기존 `mongo:7` 데이터 볼륨은 9.0으로 바로 올릴 수 없고 8.0을 거쳐야 합니다. 드라이버(`mongodb@8`)는 7.0/8.0/9.0 모두와 호환되므로 먼저 배포해도 됩니다.
+
+```bash
+# 0) 백업 (볼륨 이름은 docker volume ls로 확인)
+docker run --rm -v tachometer_mongo_data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/mongo_data-7.tgz -C /data .
+
+docker compose stop app
+
+# 1) 7.0 -> 8.0: docker-compose.yml 이미지를 mongo:8.0으로 바꾼 뒤
+docker compose up -d mongo
+docker compose exec mongo mongosh --eval 'db.adminCommand({ setFeatureCompatibilityVersion: "8.0", confirm: true })'
+
+# 2) 8.0 -> 9.0: docker-compose.yml 이미지를 mongo:9.0으로 되돌린 뒤
+docker compose up -d mongo
+docker compose exec mongo mongosh --eval 'db.adminCommand({ setFeatureCompatibilityVersion: "9.0", confirm: true })'
+
+docker compose up -d app
+```
+
+업그레이드 중 문제가 생기면 0)의 백업을 복원하는 것이 가장 안전합니다. FCV를 9.0으로 올린 뒤에는 8.0으로의 다운그레이드가 제한됩니다.
+
 ## 엔드포인트
 
 - `GET /` 대시보드
