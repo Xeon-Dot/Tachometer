@@ -34,10 +34,7 @@ export function inputExcludesCached(provider: string): boolean {
 export function netInputTokens(item: RequestMetric): number {
   const input = item.inputTokens ?? 0;
   if (inputExcludesCached(item.provider)) return input;
-  return Math.max(
-    0,
-    input - (item.cachedTokens ?? 0) - (item.cacheWriteTokens ?? 0),
-  );
+  return Math.max(0, input - (item.cachedTokens ?? 0) - (item.cacheWriteTokens ?? 0));
 }
 
 export type CostBreakdown = {
@@ -52,10 +49,7 @@ export type CostBreakdown = {
   unpricedRequests: number;
 };
 
-export type RequestCost = Omit<
-  CostBreakdown,
-  "pricedRequests" | "unpricedRequests"
->;
+export type RequestCost = Omit<CostBreakdown, "pricedRequests" | "unpricedRequests">;
 
 function roundCost(v: number): number {
   return Math.round(v * 1e8) / 1e8;
@@ -159,9 +153,7 @@ function buildSummary(
   windowMinutes: number,
 ): ProviderSummary {
   const latencies = items.map((i) => i.latencyMs).filter(Boolean) as number[];
-  const ttfts = items
-    .map((i) => i.ttftMs)
-    .filter((v): v is number => v !== null && v > 0);
+  const ttfts = items.map((i) => i.ttftMs).filter((v): v is number => v !== null && v > 0);
   const lStats = statsFor(latencies);
   const tStats = statsFor(ttfts);
   const total = items.length;
@@ -169,21 +161,16 @@ function buildSummary(
   const inputTotal = items.reduce((a, i) => a + (i.inputTokens ?? 0), 0);
   const outputTotal = items.reduce((a, i) => a + (i.outputTokens ?? 0), 0);
   const cachedTotal = items.reduce((a, i) => a + (i.cachedTokens ?? 0), 0);
-  const cacheWriteTotal = items.reduce(
-    (a, i) => a + (i.cacheWriteTokens ?? 0),
-    0,
-  );
+  const cacheWriteTotal = items.reduce((a, i) => a + (i.cacheWriteTokens ?? 0), 0);
   const netInputTotal = items.reduce((a, i) => a + netInputTokens(i), 0);
   const totalTokensForRate = items.reduce(
-    (a, i) =>
-      a + (i.totalTokens ?? (i.inputTokens ?? 0) + (i.outputTokens ?? 0)),
+    (a, i) => a + (i.totalTokens ?? (i.inputTokens ?? 0) + (i.outputTokens ?? 0)),
     0,
   );
   const countWithInput = items.filter((i) => i.inputTokens !== null).length;
   const countWithOutput = items.filter((i) => i.outputTokens !== null).length;
   const totalLatencySec = latencies.reduce((a, b) => a + b, 0) / 1000;
-  const rate = (n: number) =>
-    windowMinutes > 0 ? Math.round((n / windowMinutes) * 100) / 100 : 0;
+  const rate = (n: number) => (windowMinutes > 0 ? Math.round((n / windowMinutes) * 100) / 100 : 0);
   const rpm = rate(total);
   const tps =
     totalLatencySec > 0 && outputTotal > 0
@@ -203,19 +190,13 @@ function buildSummary(
     },
     inputTokens: {
       total: inputTotal,
-      avg: countWithInput
-        ? Math.round((inputTotal / countWithInput) * 100) / 100
-        : null,
+      avg: countWithInput ? Math.round((inputTotal / countWithInput) * 100) / 100 : null,
       netTotal: netInputTotal,
-      netAvg: countWithInput
-        ? Math.round((netInputTotal / countWithInput) * 100) / 100
-        : null,
+      netAvg: countWithInput ? Math.round((netInputTotal / countWithInput) * 100) / 100 : null,
     },
     outputTokens: {
       total: outputTotal,
-      avg: countWithOutput
-        ? Math.round((outputTotal / countWithOutput) * 100) / 100
-        : null,
+      avg: countWithOutput ? Math.round((outputTotal / countWithOutput) * 100) / 100 : null,
     },
     cachedTokens: { total: cachedTotal },
     cacheWriteTokens: { total: cacheWriteTotal },
@@ -273,13 +254,9 @@ export function computeModelRankings(items: RequestMetric[]): ModelRanking[] {
     const netInputTokensTotal = group.reduce((a, i) => a + netInputTokens(i), 0);
     const outputTokens = group.reduce((a, i) => a + (i.outputTokens ?? 0), 0);
     const cachedTokens = group.reduce((a, i) => a + (i.cachedTokens ?? 0), 0);
-    const cacheWriteTokens = group.reduce(
-      (a, i) => a + (i.cacheWriteTokens ?? 0),
-      0,
-    );
+    const cacheWriteTokens = group.reduce((a, i) => a + (i.cacheWriteTokens ?? 0), 0);
     const totalTokens = group.reduce(
-      (a, i) =>
-        a + (i.totalTokens ?? (i.inputTokens ?? 0) + (i.outputTokens ?? 0)),
+      (a, i) => a + (i.totalTokens ?? (i.inputTokens ?? 0) + (i.outputTokens ?? 0)),
       0,
     );
     const avgLatency = group.length
@@ -304,10 +281,7 @@ export function computeModelRankings(items: RequestMetric[]): ModelRanking[] {
   return rankings;
 }
 
-export function computeSummaries(
-  items: RequestMetric[],
-  windowMinutes = 60,
-): ProviderSummary[] {
+export function computeSummaries(items: RequestMetric[], windowMinutes = 60): ProviderSummary[] {
   const groups = new Map<string, RequestMetric[]>();
   for (const m of items) {
     if (!groups.has(m.provider)) groups.set(m.provider, []);
@@ -315,8 +289,7 @@ export function computeSummaries(
   }
   const overall: RequestMetric[] = items;
   const result: ProviderSummary[] = [];
-  if (overall.length)
-    result.push(buildSummary("__all__", overall, windowMinutes));
+  if (overall.length) result.push(buildSummary("__all__", overall, windowMinutes));
   for (const [provider, group] of groups) {
     result.push(buildSummary(provider, group, windowMinutes));
   }
@@ -342,12 +315,8 @@ export function computeTimeSeries(items: RequestMetric[], windowMinutes = 60) {
       return t >= start && t < end;
     });
     const lat = slice.map((i) => i.latencyMs);
-    const avgLatency = lat.length
-      ? Math.round(lat.reduce((a, c) => a + c, 0) / lat.length)
-      : null;
-    const ttfts = slice
-      .map((i) => i.ttftMs)
-      .filter((v): v is number => v !== null && v > 0);
+    const avgLatency = lat.length ? Math.round(lat.reduce((a, c) => a + c, 0) / lat.length) : null;
+    const ttfts = slice.map((i) => i.ttftMs).filter((v): v is number => v !== null && v > 0);
     const avgTtft = ttfts.length
       ? Math.round(ttfts.reduce((a, c) => a + c, 0) / ttfts.length)
       : null;

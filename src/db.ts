@@ -1,4 +1,4 @@
-import { MongoClient, Db, Collection } from "mongodb";
+import { MongoClient, Db, Collection, OptionalId } from "mongodb";
 
 export type RequestMetric = {
   _id?: unknown;
@@ -21,10 +21,7 @@ export type RequestMetric = {
   error: string | null;
 };
 
-const MONGO_URL =
-  process.env.MONGO_URL ||
-  process.env.MONGODB_URI ||
-  "mongodb://localhost:27017";
+const MONGO_URL = process.env.MONGO_URL || process.env.MONGODB_URI || "mongodb://localhost:27017";
 const DB_NAME = process.env.DB_NAME || "tachometer";
 const REQUIRE_MONGO = ["1", "true", "yes", "on"].includes(
   (process.env.REQUIRE_MONGO || "").trim().toLowerCase(),
@@ -52,10 +49,9 @@ export async function initDb() {
         `[db] REQUIRE_MONGO is set but mongodb is not reachable (${MONGO_URL}):`,
         (e as Error).message,
       );
-      throw new Error(
-        `REQUIRE_MONGO is set but mongodb is not reachable at ${MONGO_URL}`,
-        { cause: e },
-      );
+      throw new Error(`REQUIRE_MONGO is set but mongodb is not reachable at ${MONGO_URL}`, {
+        cause: e,
+      });
     }
     console.warn(
       `[db] mongodb not available (${MONGO_URL}), using in-memory store:`,
@@ -79,7 +75,7 @@ export async function insertMetric(m: RequestMetric) {
   const col = getCollection();
   if (col) {
     try {
-      await col.insertOne(m as unknown);
+      await col.insertOne(m as OptionalId<RequestMetric>);
       return;
     } catch {}
   }

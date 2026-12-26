@@ -74,12 +74,46 @@ const HOST_ALIASES: Record<string, string> = {
 };
 
 const TLD = new Set([
-  "com", "net", "org", "io", "ai", "cn", "dev", "xyz", "co", "me",
-  "app", "cloud", "tech", "run", "sh", "kr", "jp", "in", "us", "uk",
-  "de", "fr", "cc", "tv", "info", "biz", "site", "online", "top", "pro",
+  "com",
+  "net",
+  "org",
+  "io",
+  "ai",
+  "cn",
+  "dev",
+  "xyz",
+  "co",
+  "me",
+  "app",
+  "cloud",
+  "tech",
+  "run",
+  "sh",
+  "kr",
+  "jp",
+  "in",
+  "us",
+  "uk",
+  "de",
+  "fr",
+  "cc",
+  "tv",
+  "info",
+  "biz",
+  "site",
+  "online",
+  "top",
+  "pro",
 ]);
 const HOST_NOISE = new Set([
-  "api", "www", "open", "portal", "integrate", "gateway", "proxy", "aiplatform",
+  "api",
+  "www",
+  "open",
+  "portal",
+  "integrate",
+  "gateway",
+  "proxy",
+  "aiplatform",
 ]);
 
 function num(v: unknown): number | null {
@@ -110,9 +144,7 @@ function modelCandidates(raw: string): string[] {
   let m = raw.trim();
   if (m.toLowerCase().startsWith("models/")) m = m.slice(7);
   add(m);
-  const noDate = m
-    .replace(/[-@]?\d{8}$/, "")
-    .replace(/[-@]?\d{4}-\d{2}-\d{2}$/, "");
+  const noDate = m.replace(/[-@]?\d{8}$/, "").replace(/[-@]?\d{4}-\d{2}-\d{2}$/, "");
   add(noDate);
   add(noDate.replace(/[-@]?\d{3}$/, ""));
   for (const base of [m, noDate]) add(base.replace(/[:-]free$/i, ""));
@@ -129,10 +161,7 @@ function modelCandidates(raw: string): string[] {
 
 /** host에서 models.dev provider id 후보를 만든다. */
 function hostCandidates(host: string): string[] {
-  const labels = host
-    .toLowerCase()
-    .split(".")
-    .filter(Boolean);
+  const labels = host.toLowerCase().split(".").filter(Boolean);
   const core = labels.filter((l) => !TLD.has(l) && !HOST_NOISE.has(l));
   const out = new Set<string>();
   const add = (s: string) => {
@@ -176,10 +205,7 @@ function betterPrice(a: ModelPrices, b: ModelPrices): boolean {
   return cheaper(a, b);
 }
 
-function providerTableLookup(
-  pid: string,
-  candidates: string[],
-): ModelPrices | null {
+function providerTableLookup(pid: string, candidates: string[]): ModelPrices | null {
   const table = byProvider.get(pid);
   if (!table) return null;
   for (const c of candidates) {
@@ -198,9 +224,7 @@ function buildIndex(json: Record<string, unknown>): void {
     nextIds.add(pid);
     const models =
       rawProvider && typeof rawProvider === "object"
-        ? ((rawProvider as Record<string, unknown>).models as
-            | Record<string, unknown>
-            | undefined)
+        ? ((rawProvider as Record<string, unknown>).models as Record<string, unknown> | undefined)
         : undefined;
     if (!models || typeof models !== "object") continue;
     const table = new Map<string, ModelPrices>();
@@ -301,9 +325,7 @@ export async function refreshPricing(): Promise<void> {
     );
   } catch (e) {
     meta = { ...meta, error: String((e as Error)?.message ?? e) };
-    console.warn(
-      `[pricing] failed to load ${PRICING_URL}: ${meta.error} (keeping previous table)`,
-    );
+    console.warn(`[pricing] failed to load ${PRICING_URL}: ${meta.error} (keeping previous table)`);
   } finally {
     meta = { ...meta, loading: false };
   }

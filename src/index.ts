@@ -1,11 +1,6 @@
 import { Elysia } from "elysia";
 import { initDb, queryMetrics, isDbConnected } from "./db";
-import {
-  computeSummaries,
-  computeTimeSeries,
-  computeModelRankings,
-  requestCost,
-} from "./metrics";
+import { computeSummaries, computeTimeSeries, computeModelRankings, requestCost } from "./metrics";
 import { initPricing, getPricingMeta } from "./pricing";
 import { handleProxy } from "./proxy";
 import { dashboardHtml } from "./dashboard";
@@ -25,10 +20,10 @@ app.get("/health", () => ({
 }));
 
 app.get("/api/requests", async ({ query }) => {
-  const limit = Math.min(Number((query as unknown).limit || 100), 500);
-  const rawProvider = String((query as unknown).provider ?? "all");
-  const provider =
-    rawProvider && rawProvider !== "all" ? rawProvider : undefined;
+  const q = query as Record<string, string | undefined>;
+  const limit = Math.min(Number(q.limit || 100), 500);
+  const rawProvider = String(q.provider ?? "all");
+  const provider = rawProvider && rawProvider !== "all" ? rawProvider : undefined;
   const requests = (await queryMetrics({ limit, provider })).map((r) => ({
     ...r,
     cost: requestCost(r)?.total ?? null,
@@ -37,12 +32,12 @@ app.get("/api/requests", async ({ query }) => {
 });
 
 app.get("/api/stats", async ({ query }) => {
-  const raw = (query as unknown).window;
+  const q = query as Record<string, string | undefined>;
+  const raw = q.window;
   const allTime = raw === "all";
   const requestedMinutes = allTime ? 0 : Math.min(Number(raw || 60), 1440);
-  const rawProvider = String((query as unknown).provider ?? "all");
-  const provider =
-    rawProvider && rawProvider !== "all" ? rawProvider : undefined;
+  const rawProvider = String(q.provider ?? "all");
+  const provider = rawProvider && rawProvider !== "all" ? rawProvider : undefined;
   const all = await queryMetrics(
     allTime || requestedMinutes >= 1440
       ? {}
@@ -55,9 +50,7 @@ app.get("/api/stats", async ({ query }) => {
         1,
         items.length
           ? Math.floor(
-              (Date.now() -
-                Math.min(...items.map((m) => m.timestamp.getTime()))) /
-                60000,
+              (Date.now() - Math.min(...items.map((m) => m.timestamp.getTime()))) / 60000,
             ) + 1
           : 1,
       )
@@ -65,8 +58,7 @@ app.get("/api/stats", async ({ query }) => {
   const summaries = computeSummaries(items, windowMinutes);
   const series = computeTimeSeries(items, windowMinutes);
   const modelRankings = computeModelRankings(items);
-  const total =
-    summaries.find((s) => s.provider === "__all__")?.totalRequests ?? 0;
+  const total = summaries.find((s) => s.provider === "__all__")?.totalRequests ?? 0;
   return {
     windowMinutes,
     allTime,

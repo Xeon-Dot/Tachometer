@@ -20,12 +20,7 @@ function pickNum(o: Record<string, unknown>, keys: string[]): number | null {
   return v;
 }
 
-const IN_KEYS = [
-  "prompt_tokens",
-  "input_tokens",
-  "promptTokenCount",
-  "inputTokens",
-];
+const IN_KEYS = ["prompt_tokens", "input_tokens", "promptTokenCount", "inputTokens"];
 const OUT_KEYS = [
   "completion_tokens",
   "output_tokens",
@@ -57,9 +52,7 @@ function pickCachedFromDetails(u: Record<string, unknown>): number | null {
   for (const k of CACHE_DETAIL_KEYS) {
     const details = u[k];
     if (!details || typeof details !== "object") continue;
-    const cached = pickNum(details as Record<string, unknown>, [
-      "cached_tokens",
-    ]);
+    const cached = pickNum(details as Record<string, unknown>, ["cached_tokens"]);
     if (cached !== null) return cached;
   }
   return null;
@@ -94,14 +87,20 @@ function parseTokensFromJson(obj: unknown): {
     model: null,
   };
   if (!obj || typeof obj !== "object") return { ...none };
+  const asRecord = (v: unknown) =>
+    v && typeof v === "object" ? (v as Record<string, unknown>) : undefined;
+  const o = obj as Record<string, unknown>;
+  const message = asRecord(o.message);
+  const delta = asRecord(o.delta);
+  const response = asRecord(o.response);
   const usages = [
-    obj.usage,
-    obj.usageMetadata,
-    obj.usage_metadata,
-    obj.message?.usage,
-    obj.delta?.usage,
-    obj.response?.usage,
-    obj,
+    o.usage,
+    o.usageMetadata,
+    o.usage_metadata,
+    message?.usage,
+    delta?.usage,
+    response?.usage,
+    o,
   ].filter((u) => u && typeof u === "object") as Record<string, unknown>[];
   let inputTokens: number | null = null;
   let outputTokens: number | null = null;
@@ -112,19 +111,13 @@ function parseTokensFromJson(obj: unknown): {
     inputTokens = pickNum(u, IN_KEYS) ?? inputTokens;
     outputTokens = pickNum(u, OUT_KEYS) ?? outputTokens;
     totalTokens = pickNum(u, TOTAL_KEYS) ?? totalTokens;
-    cachedTokens =
-      pickNum(u, CACHED_KEYS) ?? pickCachedFromDetails(u) ?? cachedTokens;
+    cachedTokens = pickNum(u, CACHED_KEYS) ?? pickCachedFromDetails(u) ?? cachedTokens;
     cacheWriteTokens =
-      pickNum(u, CACHE_WRITE_KEYS) ??
-      pickCacheWriteFromDetails(u) ??
-      cacheWriteTokens;
+      pickNum(u, CACHE_WRITE_KEYS) ?? pickCacheWriteFromDetails(u) ?? cacheWriteTokens;
   }
-  const model: string | null =
-    obj.model ??
-    obj.model_name ??
-    obj.message?.model ??
-    obj.response?.model ??
-    null;
+  const model = (o.model ?? o.model_name ?? message?.model ?? response?.model ?? null) as
+    | string
+    | null;
   if (inputTokens !== null && outputTokens !== null && totalTokens === null)
     totalTokens = inputTokens + outputTokens;
   return {
@@ -137,7 +130,7 @@ function parseTokensFromJson(obj: unknown): {
   };
 }
 
-function tryParseJson(text: string): unknown | null {
+function tryParseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
@@ -248,9 +241,9 @@ export async function handleProxy(request: Request): Promise<Response> {
     upstream = await fetch(targetUrl, {
       method: request.method,
       headers: forwardHeaders,
-      body: body as unknown,
+      body,
       redirect: "manual",
-    } as unknown);
+    });
   } catch (e: unknown) {
     await log({ status: 502, error: String((e as Error)?.message ?? e) });
     return new Response(
@@ -313,12 +306,11 @@ export async function handleProxy(request: Request): Promise<Response> {
   let isJsonBuffered = false;
   const contentType = upstream.headers.get("content-type") || "";
 
-  if (!isStreaming && contentType.includes("application/json"))
-    isJsonBuffered = true;
+  if (!isStreaming && contentType.includes("application/json")) isJsonBuffered = true;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = upstream.body?.getReader();
+      const reader = upstream.body!.getReader();
       try {
         while (true) {
           const { done, value } = await reader.read();
@@ -354,7 +346,7 @@ export async function handleProxy(request: Request): Promise<Response> {
           status: upstream.status,
           ttftMs,
           isStreaming: isStreaming || sseBuffer.includes("data:"),
-          ...(p ?? {}),
+          ...p,
           responseBytes,
           error: upstream.ok ? null : `upstream ${upstream.status}`,
         });
