@@ -1,7 +1,7 @@
 FROM oven/bun:1-alpine
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production --ignore-scripts
+RUN bun install --frozen-lockfile && bun prune --production
 COPY package.json tsconfig.json ./
 COPY src ./src
 COPY public ./public
